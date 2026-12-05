@@ -1,13 +1,14 @@
 package daysteps
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
-	"fitness/personaldata"
-	"fitness/spentenergy"
+	"github.com/Yandex-Practicum/tracker/internal/personaldata"
+	"github.com/Yandex-Practicum/tracker/internal/spentenergy"
 )
 
 type DaySteps struct {
@@ -22,19 +23,22 @@ func (ds *DaySteps) Parse(datastring string) (err error) {
 		return fmt.Errorf("неверный формат данных: ожидается 2 поля")
 	}
 
-	for i := range parts {
-		parts[i] = strings.TrimSpace(parts[i])
-	}
-
+	// Убрали TrimSpace, чтобы пробелы вызывали ошибку при Atoi
 	steps, err := strconv.Atoi(parts[0])
 	if err != nil {
 		return err
+	}
+	if steps <= 0 {
+		return errors.New("количество шагов должно быть больше нуля")
 	}
 	ds.Steps = steps
 
 	duration, err := time.ParseDuration(parts[1])
 	if err != nil {
 		return err
+	}
+	if duration <= 0 {
+		return errors.New("продолжительность должна быть больше нуля")
 	}
 	ds.Duration = duration
 
@@ -44,9 +48,7 @@ func (ds *DaySteps) Parse(datastring string) (err error) {
 func (ds DaySteps) ActionInfo() (string, error) {
 	distance := spentenergy.Distance(ds.Steps, ds.Height)
 
-	calories, err := spentenergy.WalkingSpentCalories(
-		ds.Steps, ds.Weight, ds.Height, ds.Duration,
-	)
+	calories, err := spentenergy.WalkingSpentCalories(ds.Steps, ds.Weight, ds.Height, ds.Duration)
 	if err != nil {
 		return "", err
 	}

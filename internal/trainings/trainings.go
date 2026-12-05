@@ -1,13 +1,14 @@
 package trainings
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
-	"fitness/personaldata"
-	"fitness/spentenergy"
+	"github.com/Yandex-Practicum/tracker/internal/personaldata"
+	"github.com/Yandex-Practicum/tracker/internal/spentenergy"
 )
 
 type Training struct {
@@ -23,20 +24,24 @@ func (t *Training) Parse(datastring string) (err error) {
 		return fmt.Errorf("неверный формат данных: ожидается 3 поля")
 	}
 
-	for i := range parts {
-		parts[i] = strings.TrimSpace(parts[i])
-	}
-
+	// Убрали TrimSpace, чтобы пробелы вызывали ошибку при Atoi
 	steps, err := strconv.Atoi(parts[0])
 	if err != nil {
 		return err
 	}
+	if steps <= 0 {
+		return errors.New("количество шагов должно быть больше нуля")
+	}
 	t.Steps = steps
+	
 	t.TrainingType = parts[1]
 
 	duration, err := time.ParseDuration(parts[2])
 	if err != nil {
 		return err
+	}
+	if duration <= 0 {
+		return errors.New("продолжительность должна быть больше нуля")
 	}
 	t.Duration = duration
 
@@ -52,13 +57,9 @@ func (t Training) ActionInfo() (string, error) {
 
 	switch t.TrainingType {
 	case "Бег":
-		calories, err = spentenergy.RunningSpentCalories(
-			t.Steps, t.Weight, t.Height, t.Duration,
-		)
+		calories, err = spentenergy.RunningSpentCalories(t.Steps, t.Weight, t.Height, t.Duration)
 	case "Ходьба":
-		calories, err = spentenergy.WalkingSpentCalories(
-			t.Steps, t.Weight, t.Height, t.Duration,
-		)
+		calories, err = spentenergy.WalkingSpentCalories(t.Steps, t.Weight, t.Height, t.Duration)
 	default:
 		return "", fmt.Errorf("неизвестный тип тренировки")
 	}
